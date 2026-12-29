@@ -7,7 +7,10 @@
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#dce9fc">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1a2b);--ink:light-dark(#16325c,#dbe7fa);--band:light-dark(#dce9fc,#182a45);--on:light-dark(#16325c,#dbe7fa);--field:light-dark(#fff,#0f1a2b);--key:light-dark(#2560b8,#8ab8f2);--kt:light-dark(#fff,#0d2547);--line:light-dark(#d3e2f7,#26406a);--cell:light-dark(#f6faff,#13223a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -122,7 +125,7 @@ dialog::backdrop{background:#0009}
 </dialog>
 <dialog id="set" aria-label="설정">
   <div class="dh"><b style="text-align:left;padding-left:8px">설정</b><button id="setx">닫기</button></div>
-  <div class="db"><label for="from" style="font-weight:600">하루가 시작되는 시간</label><select id="from"></select><p id="span"></p></div>
+  <div class="db"><label for="from" style="font-weight:600">하루가 시작되는 시간</label><select id="from"></select><p id="span"></p><button class="solid" id="inst" style="width:100%;margin-top:12px" hidden>홈 화면에 앱으로 설치</button></div>
 </dialog>
 <div id="toast" role="status" hidden><span></span><button></button></div>
 
@@ -363,6 +366,18 @@ $('from').onchange=()=>{
   days=rebin(days);status(push()?'저장됨':'저장 안 됨');if(was)day=today();
   axis();setText();draw();
 };
+
+/* 앱 설치 */
+let ask=null;
+async function install(){if(!ask)return;const a=ask;ask=null;$('inst').hidden=true;$('set').close();a.prompt();try{await a.userChoice}catch(e){}}
+$('inst').onclick=install;
+addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();ask=e;$('inst').hidden=false;
+  let seen;try{seen=localStorage.getItem('block-diary-install');localStorage.setItem('block-diary-install','1')}catch(e){}
+  if(!seen)toast('앱처럼 쓸 수 있어요.','설치',install);
+});
+addEventListener('appinstalled',()=>{ask=null;$('inst').hidden=true;toast('홈 화면에 블럭 일기를 추가했어요.')});
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
 
 /* 달력 */
 function cal(){
